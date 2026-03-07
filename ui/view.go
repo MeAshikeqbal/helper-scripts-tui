@@ -143,6 +143,25 @@ func (m Model) View() string {
 		sep := horizontalRule(contentWidth)
 
 		footer := "↑↓ scroll • PgUp/PgDn page • Home/End jump • enter install • ? help • esc back • q quit"
+		if m.variantSelection {
+			footer = fmt.Sprintf("Select variant for %s:", m.viewingScript.Name)
+			if m.selectedVariant == 0 {
+				footer += " [Default]"
+			} else {
+				footer += " Default"
+			}
+			for i, v := range m.viewingScript.Variants {
+				footer += " | "
+				if i+1 == m.selectedVariant {
+					footer += fmt.Sprintf("[%s]", v.Name)
+				} else {
+					footer += v.Name
+				}
+			}
+			footer += " • ↑↓ select • enter confirm • esc cancel • ? help • q quit"
+		} else if m.confirm {
+			footer = fmt.Sprintf("Install %s? Press y to confirm, n to cancel • ? help • q quit", m.installScriptName)
+		}
 		footer = lipgloss.NewStyle().Width(contentWidth).Align(lipgloss.Center).Render(footer)
 
 		content := lipgloss.JoinVertical(

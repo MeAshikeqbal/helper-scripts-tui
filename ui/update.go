@@ -78,6 +78,54 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		if m.fullscreenDetails {
+			if m.variantSelection {
+				switch msg.String() {
+				case "ctrl+c", "q":
+					return m, tea.Quit
+				case "up":
+					if m.selectedVariant > 0 {
+						m.selectedVariant--
+					}
+				case "down":
+					maxVariants := len(m.viewingScript.Variants)
+					if m.selectedVariant < maxVariants {
+						m.selectedVariant++
+					}
+				case "enter":
+					if m.selectedVariant == 0 {
+						m.installScriptURL = m.viewingScript.URL
+						m.installScriptName = m.viewingScript.Name
+					} else {
+						variant := m.viewingScript.Variants[m.selectedVariant-1]
+						m.installScriptURL = variant.URL
+						m.installScriptName = m.viewingScript.Name + " (" + variant.Name + ")"
+					}
+					m.variantSelection = false
+					m.confirm = true
+					return m, nil
+				case "esc":
+					m.variantSelection = false
+					return m, nil
+				}
+				return m, nil
+			}
+
+			if m.confirm {
+				switch msg.String() {
+				case "ctrl+c", "q":
+					return m, tea.Quit
+				case "y":
+					runScript(m.installScriptURL, m.installScriptName)
+					m.confirm = false
+					return m, nil
+				case "n", "esc":
+					m.confirm = false
+					return m, nil
+				default:
+					return m, nil
+				}
+			}
+
 			switch msg.String() {
 			case "ctrl+c", "q":
 				return m, tea.Quit
@@ -85,7 +133,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.fullscreenDetails = false
 				return m, nil
 			case "enter":
-				m.fullscreenDetails = false
 				if len(m.viewingScript.Variants) > 0 {
 					m.variantSelection = true
 					m.selectedVariant = 0
