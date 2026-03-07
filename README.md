@@ -32,7 +32,37 @@ This repository uses:
 
 ## Installation
 
-### Clone and run
+### Quick Install (Linux)
+
+Install the latest version with a single command:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MeAshikeqbal/helper-scripts-tui/main/install.sh | bash
+```
+
+This will download the binary and install it to `/usr/local/bin/hst`.
+
+> **Note:** Currently installs `v0.0.1-alpha`. The script will be updated with each new release.
+
+### Manual Binary Install
+
+```bash
+# Download the release (replace version as needed)
+curl -L https://github.com/MeAshikeqbal/helper-scripts-tui/releases/download/v0.0.1-alpha/hst-linux-amd64 -o hst
+
+# Make it executable
+chmod +x hst
+
+# Move to your PATH
+sudo mv hst /usr/local/bin/
+
+# Run
+hst
+```
+
+### From Source
+
+#### Clone and run
 
 ```bash
 git clone https://github.com/MeAshikeqbal/helper-scripts-tui.git
@@ -40,11 +70,11 @@ cd helper-scripts-tui
 go run .
 ```
 
-### Build binary
+#### Build binary
 
 ```bash
-go build .
-./helper-scripts-tui
+go build -o hst .
+./hst
 ```
 
 ## CLI Flags
@@ -55,8 +85,8 @@ go build .
 Examples:
 
 ```bash
-./helper-scripts-tui --version
-./helper-scripts-tui --debug
+hst --version
+hst --debug
 ```
 
 ## Versioning
