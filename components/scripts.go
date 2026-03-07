@@ -1,7 +1,6 @@
 package components
 
 import (
-	"fmt"
 	"strings"
 
 	"helper-scripts-tui/types"
@@ -11,6 +10,11 @@ import (
 
 func RenderScripts(scripts []types.Script, cursor int, width, height int) string {
 	var out strings.Builder
+
+	selectedStyle := lipgloss.NewStyle().
+		Bold(true).
+		Foreground(lipgloss.Color("205"))
+	normalStyle := lipgloss.NewStyle()
 
 	visible := height
 	if visible < 1 {
@@ -28,11 +32,13 @@ func RenderScripts(scripts []types.Script, cursor int, width, height int) string
 	}
 
 	for i := start; i < end; i++ {
-		cur := " "
+		line := ""
 		if i == cursor {
-			cur = ">"
+			line = selectedStyle.Render("❯ " + scripts[i].Name)
+		} else {
+			line = normalStyle.Render("  " + scripts[i].Name)
 		}
-		out.WriteString(fmt.Sprintf("%s %s", cur, scripts[i].Name))
+		out.WriteString(line)
 		if i < end-1 {
 			out.WriteString("\n")
 		}
