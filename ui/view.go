@@ -11,19 +11,19 @@ import (
 )
 
 const (
-	sidebarWidth   = 22
-	separatorWidth = 1
+	panelSidebarWidth = 22
+	panelSepCount     = 2
 )
 
 func appHeaderText(version string, count int) string {
-	return fmt.Sprintf("Helper Scripts TUI %s • %d scripts", version, count)
+	return fmt.Sprintf("Helper Scripts TUI %s - %d scripts", version, count)
 }
 
 func helpRowsForContext(context string) (string, []string) {
 	switch context {
 	case "fullscreen":
-		return "Keybindings • Full Details", []string{
-			fmt.Sprintf("%-12s %s", "↑ ↓", "Scroll line"),
+		return "Keybindings - Full Details", []string{
+			fmt.Sprintf("%-12s %s", "up/down", "Scroll line"),
 			fmt.Sprintf("%-12s %s", "PgUp/PgDn", "Scroll page"),
 			fmt.Sprintf("%-12s %s", "Home/End", "Jump top/bottom"),
 			fmt.Sprintf("%-12s %s", "Enter", "Install"),
@@ -32,7 +32,7 @@ func helpRowsForContext(context string) (string, []string) {
 			fmt.Sprintf("%-12s %s", "q", "Quit"),
 		}
 	case "search":
-		return "Keybindings • Search", []string{
+		return "Keybindings - Search", []string{
 			fmt.Sprintf("%-12s %s", "Type", "Filter scripts"),
 			fmt.Sprintf("%-12s %s", "Enter", "Exit search"),
 			fmt.Sprintf("%-12s %s", "esc", "Clear search"),
@@ -40,15 +40,15 @@ func helpRowsForContext(context string) (string, []string) {
 			fmt.Sprintf("%-12s %s", "q", "Quit"),
 		}
 	case "variant":
-		return "Keybindings • Variant Select", []string{
-			fmt.Sprintf("%-12s %s", "↑ ↓", "Select variant"),
+		return "Keybindings - Variant Select", []string{
+			fmt.Sprintf("%-12s %s", "up/down", "Select variant"),
 			fmt.Sprintf("%-12s %s", "Enter", "Confirm variant"),
 			fmt.Sprintf("%-12s %s", "esc", "Cancel"),
 			fmt.Sprintf("%-12s %s", "?", "Help"),
 			fmt.Sprintf("%-12s %s", "q", "Quit"),
 		}
 	case "confirm":
-		return "Keybindings • Confirm Install", []string{
+		return "Keybindings - Confirm Install", []string{
 			fmt.Sprintf("%-12s %s", "y", "Confirm install"),
 			fmt.Sprintf("%-12s %s", "n", "Cancel install"),
 			fmt.Sprintf("%-12s %s", "esc", "Cancel"),
@@ -56,9 +56,9 @@ func helpRowsForContext(context string) (string, []string) {
 			fmt.Sprintf("%-12s %s", "q", "Quit"),
 		}
 	default:
-		return "Keybindings • Main", []string{
-			fmt.Sprintf("%-12s %s", "↑ ↓", "Navigate scripts"),
-			fmt.Sprintf("%-12s %s", "← →", "Change category"),
+		return "Keybindings - Main", []string{
+			fmt.Sprintf("%-12s %s", "up/down", "Navigate scripts"),
+			fmt.Sprintf("%-12s %s", "left/right", "Change category"),
 			fmt.Sprintf("%-12s %s", "/", "Search"),
 			fmt.Sprintf("%-12s %s", "d", "Full details"),
 			fmt.Sprintf("%-12s %s", "Enter", "Install"),
@@ -138,7 +138,7 @@ func (m Model) View() string {
 
 		catIcon := categoryIcons[categoryFromPath(m.viewingScript)]
 		if catIcon == "" {
-			catIcon = "🌐"
+			catIcon = "NET"
 		}
 		subtitle := lipgloss.NewStyle().
 			Width(contentWidth).
@@ -147,7 +147,7 @@ func (m Model) View() string {
 
 		sep := horizontalRule(contentWidth)
 
-		footer := "↑↓ scroll • PgUp/PgDn page • Home/End jump • enter install • ? help • esc back • q quit"
+		footer := "up/down scroll | PgUp/PgDn page | Home/End jump | enter install | ? help | esc back | q quit"
 		if m.variantSelection {
 			footer = fmt.Sprintf("Select variant for %s:", m.viewingScript.Name)
 			if m.selectedVariant == 0 {
@@ -163,9 +163,9 @@ func (m Model) View() string {
 					footer += v.Name
 				}
 			}
-			footer += " • ↑↓ select • enter confirm • esc cancel • ? help • q quit"
+			footer += " | up/down select | enter confirm | esc cancel | ? help | q quit"
 		} else if m.confirm {
-			footer = fmt.Sprintf("Install %s? Press y to confirm, n to cancel • ? help • q quit", m.installScriptName)
+			footer = fmt.Sprintf("Install %s? Press y to confirm, n to cancel | ? help | q quit", m.installScriptName)
 		}
 		footer = lipgloss.NewStyle().Width(contentWidth).Align(lipgloss.Center).Render(footer)
 
@@ -222,12 +222,12 @@ func (m Model) View() string {
 		bodyHeight = 8
 	}
 
-	availableWidth := contentWidth - sidebarWidth - (2 * separatorWidth)
-	if availableWidth < 2 {
-		availableWidth = 2
+	remaining := contentWidth - panelSidebarWidth - panelSepCount
+	if remaining < 2 {
+		remaining = 2
 	}
-	scriptsWidth := availableWidth / 2
-	detailsWidth := availableWidth - scriptsWidth
+	scriptsWidth := remaining / 2
+	detailsWidth := remaining - scriptsWidth
 
 	sidebarCategories := make([]string, 0, len(m.state.Categories))
 	counts := categoryCounts(m.state.Scripts)
@@ -238,8 +238,7 @@ func (m Model) View() string {
 	sidebar := components.RenderSidebar(
 		sidebarCategories,
 		m.state.Category,
-		sidebarWidth,
-		bodyHeight,
+		panelSidebarWidth,
 	)
 
 	scriptsPanel := components.RenderScripts(
@@ -267,33 +266,21 @@ func (m Model) View() string {
 		bodyHeight,
 	)
 
-	body := lipgloss.JoinHorizontal(
-		lipgloss.Top,
+	body := renderPanels(
 		sidebar,
-		verticalRule(bodyHeight),
 		scriptsPanel,
-		verticalRule(bodyHeight),
 		detailsPanel,
+		bodyHeight,
+		panelSidebarWidth,
+		scriptsWidth,
+		detailsWidth,
 	)
 
-	sepHeader := horizontalRule(contentWidth)
-	scriptsStart := sidebarWidth + separatorWidth
-	detailsStart := sidebarWidth + scriptsWidth + (2 * separatorWidth)
-
-	bodyTopSep := horizontalRuleWithJunctions(contentWidth, map[int]rune{
-		scriptsStart - 1: '┬',
-		detailsStart - 1: '┬',
-	})
-	bodyBottomSep := horizontalRuleWithJunctions(contentWidth, map[int]rune{
-		scriptsStart - 1: '┴',
-		detailsStart - 1: '┴',
-	})
-
-	footer := "↑↓ move scripts • ←→ category • / search • d details • enter install • ? help • q quit"
+	footer := "up/down move scripts | left/right category | / search | d details | enter install | ? help | q quit"
 	if m.loadErr != "" {
-		footer += fmt.Sprintf(" • Error: %s", m.loadErr)
+		footer += fmt.Sprintf(" | Error: %s", m.loadErr)
 	} else if m.metadataLoading {
-		footer += fmt.Sprintf(" • Loading metadata...")
+		footer += fmt.Sprintf(" | Loading metadata...")
 	}
 
 	if m.variantSelection {
@@ -342,7 +329,7 @@ func (m Model) View() string {
 					}
 				}
 			}
-			footer += " • ↑↓ select • enter confirm • esc cancel"
+			footer += " | up/down select | enter confirm | esc cancel"
 		}
 	} else if m.confirm {
 		footer = fmt.Sprintf("Install %s? Press y to confirm, n to cancel", m.installScriptName)
@@ -353,11 +340,11 @@ func (m Model) View() string {
 	ui := lipgloss.JoinVertical(
 		lipgloss.Left,
 		header,
-		sepHeader,
+		horizontalRule(contentWidth),
 		searchLabel,
-		bodyTopSep,
+		horizontalRule(contentWidth),
 		body,
-		bodyBottomSep,
+		horizontalRule(contentWidth),
 		footer,
 	)
 

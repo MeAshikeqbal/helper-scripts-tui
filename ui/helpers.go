@@ -102,7 +102,7 @@ func categoryDisplay(cat string) string {
 	if label == "" {
 		icon := categoryIcons[cat]
 		if icon == "" {
-			icon = "🌐"
+			icon = "NET"
 		}
 		label = fmt.Sprintf("%s %s", icon, cat)
 	}
@@ -162,29 +162,5 @@ func horizontalRule(width int) string {
 	if width < 1 {
 		return ""
 	}
-	return strings.Repeat("─", width)
-}
-
-func horizontalRuleWithJunctions(width int, junctions map[int]rune) string {
-	if width < 1 {
-		return ""
-	}
-	line := []rune(strings.Repeat("─", width))
-	for pos, ch := range junctions {
-		if pos >= 0 && pos < len(line) {
-			line[pos] = ch
-		}
-	}
-	return string(line)
-}
-
-func verticalRule(height int) string {
-	if height < 1 {
-		return ""
-	}
-	lines := make([]string, height)
-	for i := range lines {
-		lines[i] = "│"
-	}
-	return strings.Join(lines, "\n")
+	return strings.Repeat("-", width)
 }

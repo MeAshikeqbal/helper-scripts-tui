@@ -7,10 +7,15 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-func RenderSidebar(categories []string, selected, width, height int) string {
+func RenderSidebar(categories []string, selected, width int) string {
 	var out strings.Builder
 
-	out.WriteString("Categories\n\n")
+	title := lipgloss.NewStyle().
+		Bold(true).
+		Width(width).
+		Align(lipgloss.Center).
+		Render("Categories")
+	out.WriteString(title + "\n\n")
 
 	for i, c := range categories {
 		cursor := " "
@@ -20,9 +25,5 @@ func RenderSidebar(categories []string, selected, width, height int) string {
 		out.WriteString(fmt.Sprintf("%s %s\n", cursor, c))
 	}
 
-	style := lipgloss.NewStyle().
-		Width(width).
-		Height(height)
-
-	return style.Render(out.String())
+	return out.String()
 }

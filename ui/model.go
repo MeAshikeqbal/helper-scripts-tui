@@ -38,19 +38,19 @@ var outer = lipgloss.NewStyle().
 	Border(lipgloss.RoundedBorder())
 
 var categoryNames = map[string]string{
-	"ct":      "📦 ct",
-	"vm":      "💻 vm",
-	"misc":    "⚙ misc",
-	"install": "🛠 install",
-	"net":     "🌐 net",
+	"ct":      "ct",
+	"vm":      "vm",
+	"misc":    "misc",
+	"install": "install",
+	"net":     "net",
 }
 
 var categoryIcons = map[string]string{
-	"ct":      "📦",
-	"vm":      "💻",
-	"misc":    "⚙",
-	"install": "🛠",
-	"net":     "🌐",
+	"ct":      "CT",
+	"vm":      "VM",
+	"misc":    "MISC",
+	"install": "INS",
+	"net":     "NET",
 }
 
 func NewModel(version string) Model {

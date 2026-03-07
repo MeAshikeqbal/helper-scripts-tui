@@ -9,13 +9,19 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-func RenderScripts(scripts []types.Script, cursor int, width, height int) string {
+func RenderScripts(scripts []types.Script, cursor, width, height int) string {
+	title := lipgloss.NewStyle().
+		Bold(true).
+		Width(width).
+		Align(lipgloss.Center).
+		Render("Scripts")
+
 	selectedStyle := lipgloss.NewStyle().
 		Bold(true).
 		Foreground(lipgloss.Color("205"))
 	normalStyle := lipgloss.NewStyle()
 
-	visible := height
+	visible := height - 2
 	if visible < 1 {
 		visible = 1
 	}
@@ -33,12 +39,12 @@ func RenderScripts(scripts []types.Script, cursor int, width, height int) string
 	lines := make([]string, 0, end-start)
 
 	for i := start; i < end; i++ {
-		prefix := ""
+		prefix := " "
 		if i == cursor {
-			prefix = "❯"
+			prefix = ">"
 		}
 
-		line := fmt.Sprintf("%-2s%s", prefix, scripts[i].Name)
+		line := fmt.Sprintf(" %-2s%s", prefix, scripts[i].Name)
 		if i == cursor {
 			line = selectedStyle.Render(line)
 		} else {
@@ -48,12 +54,5 @@ func RenderScripts(scripts []types.Script, cursor int, width, height int) string
 		lines = append(lines, line)
 	}
 
-	content := strings.Join(lines, "\n")
-
-	style := lipgloss.NewStyle().
-		Width(width).
-		Height(height).
-		PaddingLeft(1)
-
-	return style.Render(content)
+	return title + "\n" + strings.Join(lines, "\n")
 }

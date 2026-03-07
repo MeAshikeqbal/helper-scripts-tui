@@ -10,9 +10,9 @@ import (
 )
 
 var categoryIcons = map[string]string{
-	"ct":   "📦",
-	"vm":   "💻",
-	"misc": "⚙",
+	"ct":   "CT",
+	"vm":   "VM",
+	"misc": "MISC",
 }
 
 // splitLongToken breaks a single token into chunks that fit width.
@@ -102,9 +102,15 @@ func wrapText(text string, width int) string {
 }
 
 func RenderDetails(script types.Script, meta *types.Metadata, width, height int) string {
+	title := lipgloss.NewStyle().
+		Bold(true).
+		Width(width).
+		Align(lipgloss.Center).
+		Render("Details")
+
 	icon := categoryIcons[script.Category]
 	if icon == "" {
-		icon = "🌐"
+		icon = "NET"
 	}
 
 	// Calculate usable width
@@ -126,19 +132,19 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 		if len(meta.InstallMethods) > 0 {
 			defaultMethod := meta.InstallMethods[0]
 			if defaultMethod.Resources.CPU > 0 || defaultMethod.Resources.RAM > 0 {
-				osIcon := "🐧"
+				osIcon := "OS"
 				if defaultMethod.Resources.OS == "alpine" {
-					osIcon = "🏔️"
+					osIcon = "ALP"
 				}
 				content += fmt.Sprintf("\nResources (%s):", defaultMethod.Resources.OS)
 				if defaultMethod.Resources.CPU > 0 {
-					content += fmt.Sprintf("\n  ⚡ %d vCPU", defaultMethod.Resources.CPU)
+					content += fmt.Sprintf("\n  CPU: %d vCPU", defaultMethod.Resources.CPU)
 				}
 				if defaultMethod.Resources.RAM > 0 {
-					content += fmt.Sprintf("\n  💾 %d MB RAM", defaultMethod.Resources.RAM)
+					content += fmt.Sprintf("\n  RAM: %d MB", defaultMethod.Resources.RAM)
 				}
 				if defaultMethod.Resources.HDD > 0 {
-					content += fmt.Sprintf("\n  📦 %d GB Disk", defaultMethod.Resources.HDD)
+					content += fmt.Sprintf("\n  Disk: %d GB", defaultMethod.Resources.HDD)
 				}
 				if defaultMethod.Resources.OS != "" {
 					content += fmt.Sprintf("\n  %s %s", osIcon, defaultMethod.Resources.OS)
@@ -152,9 +158,9 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 		// Show variants if available
 		if len(script.Variants) > 0 {
 			content += "\nVariants:"
-			content += "\n  • Default"
+			content += "\n  - Default"
 			for _, variant := range script.Variants {
-				content += fmt.Sprintf("\n  • %s", variant.Name)
+				content += fmt.Sprintf("\n  - %s", variant.Name)
 			}
 		}
 
@@ -165,10 +171,10 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 		// Add badges
 		badges := ""
 		if meta.Updateable {
-			badges += " 🔄updateable"
+			badges += " updateable"
 		}
 		if meta.Privileged {
-			badges += " 🔐privileged"
+			badges += " privileged"
 		}
 		if badges != "" {
 			content += fmt.Sprintf("\nTags:%s", badges)
@@ -198,11 +204,11 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 				var noteIcon string
 				switch note.Type {
 				case "info":
-					noteIcon = "ℹ️"
+					noteIcon = "[i]"
 				case "warning":
-					noteIcon = "⚠️"
+					noteIcon = "[!]"
 				default:
-					noteIcon = "📝"
+					noteIcon = "[-]"
 				}
 				wrappedNote := wrapText(note.Text, usableWidth-3)
 				// Indent wrapped lines
@@ -222,7 +228,7 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 
 	// Limit content to available height with overflow indicator
 	lines := strings.Split(content, "\n")
-	maxLines := height
+	maxLines := height - 1
 	if maxLines < 5 {
 		maxLines = 5
 	}
@@ -233,18 +239,14 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 	}
 	content = strings.Join(lines, "\n")
 
-	style := lipgloss.NewStyle().
-		Width(width).
-		Height(height)
-
-	return style.Render(content)
+	return title + "\n" + content
 }
 
 // RenderFullDetails renders complete script details without height truncation for scrollable view
 func RenderFullDetails(script types.Script, meta *types.Metadata, width int) string {
 	icon := categoryIcons[script.Category]
 	if icon == "" {
-		icon = "🌐"
+		icon = "NET"
 	}
 
 	// Calculate usable width
@@ -266,19 +268,19 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 		if len(meta.InstallMethods) > 0 {
 			defaultMethod := meta.InstallMethods[0]
 			if defaultMethod.Resources.CPU > 0 || defaultMethod.Resources.RAM > 0 {
-				osIcon := "🐧"
+				osIcon := "OS"
 				if defaultMethod.Resources.OS == "alpine" {
-					osIcon = "🏔️"
+					osIcon = "ALP"
 				}
 				content += fmt.Sprintf("\nResources (%s):", defaultMethod.Resources.OS)
 				if defaultMethod.Resources.CPU > 0 {
-					content += fmt.Sprintf("\n  ⚡ %d vCPU", defaultMethod.Resources.CPU)
+					content += fmt.Sprintf("\n  CPU: %d vCPU", defaultMethod.Resources.CPU)
 				}
 				if defaultMethod.Resources.RAM > 0 {
-					content += fmt.Sprintf("\n  💾 %d MB RAM", defaultMethod.Resources.RAM)
+					content += fmt.Sprintf("\n  RAM: %d MB", defaultMethod.Resources.RAM)
 				}
 				if defaultMethod.Resources.HDD > 0 {
-					content += fmt.Sprintf("\n  📦 %d GB Disk", defaultMethod.Resources.HDD)
+					content += fmt.Sprintf("\n  Disk: %d GB", defaultMethod.Resources.HDD)
 				}
 				if defaultMethod.Resources.OS != "" {
 					content += fmt.Sprintf("\n  %s %s", osIcon, defaultMethod.Resources.OS)
@@ -292,9 +294,9 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 		// Show variants if available
 		if len(script.Variants) > 0 {
 			content += "\nVariants:"
-			content += "\n  • Default"
+			content += "\n  - Default"
 			for _, variant := range script.Variants {
-				content += fmt.Sprintf("\n  • %s", variant.Name)
+				content += fmt.Sprintf("\n  - %s", variant.Name)
 			}
 		}
 
@@ -305,10 +307,10 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 		// Add badges
 		badges := ""
 		if meta.Updateable {
-			badges += " 🔄updateable"
+			badges += " updateable"
 		}
 		if meta.Privileged {
-			badges += " 🔐privileged"
+			badges += " privileged"
 		}
 		if badges != "" {
 			content += fmt.Sprintf("\nTags:%s", badges)
@@ -338,11 +340,11 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 				var noteIcon string
 				switch note.Type {
 				case "info":
-					noteIcon = "ℹ️"
+					noteIcon = "[i]"
 				case "warning":
-					noteIcon = "⚠️"
+					noteIcon = "[!]"
 				default:
-					noteIcon = "📝"
+					noteIcon = "[-]"
 				}
 				wrappedNote := wrapText(note.Text, usableWidth-3)
 				// Indent wrapped lines
