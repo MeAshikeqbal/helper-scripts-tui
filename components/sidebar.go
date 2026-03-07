@@ -7,7 +7,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-func RenderSidebar(categories []string, selected int, height int) string {
+func RenderSidebar(categories []string, selected, width, height int) string {
 	var out strings.Builder
 
 	out.WriteString("Categories\n\n")
@@ -21,7 +21,7 @@ func RenderSidebar(categories []string, selected int, height int) string {
 	}
 
 	style := lipgloss.NewStyle().
-		Width(20).
+		Width(width).
 		Height(height)
 
 	return style.Render(out.String())

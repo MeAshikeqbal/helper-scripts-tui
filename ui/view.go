@@ -10,6 +10,11 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+const (
+	sidebarWidth   = 22
+	separatorWidth = 1
+)
+
 func appHeaderText(version string, count int) string {
 	return fmt.Sprintf("Helper Scripts TUI %s • %d scripts", version, count)
 }
@@ -217,13 +222,12 @@ func (m Model) View() string {
 		bodyHeight = 8
 	}
 
-	sidebarWidth := 20
-	remaining := contentWidth - sidebarWidth - 2
-	if remaining < 20 {
-		remaining = 20
+	availableWidth := contentWidth - sidebarWidth - (2 * separatorWidth)
+	if availableWidth < 2 {
+		availableWidth = 2
 	}
-	scriptsWidth := remaining / 2
-	detailsWidth := remaining - scriptsWidth
+	scriptsWidth := availableWidth / 2
+	detailsWidth := availableWidth - scriptsWidth
 
 	sidebarCategories := make([]string, 0, len(m.state.Categories))
 	counts := categoryCounts(m.state.Scripts)
@@ -234,6 +238,7 @@ func (m Model) View() string {
 	sidebar := components.RenderSidebar(
 		sidebarCategories,
 		m.state.Category,
+		sidebarWidth,
 		bodyHeight,
 	)
 
@@ -272,14 +277,16 @@ func (m Model) View() string {
 	)
 
 	sepHeader := horizontalRule(contentWidth)
-	// Account for vertical separators (1 char each) when placing junctions
+	scriptsStart := sidebarWidth + separatorWidth
+	detailsStart := sidebarWidth + scriptsWidth + (2 * separatorWidth)
+
 	bodyTopSep := horizontalRuleWithJunctions(contentWidth, map[int]rune{
-		sidebarWidth:                        '┬',
-		sidebarWidth + 1 + scriptsWidth + 1: '┬',
+		scriptsStart - 1: '┬',
+		detailsStart - 1: '┬',
 	})
 	bodyBottomSep := horizontalRuleWithJunctions(contentWidth, map[int]rune{
-		sidebarWidth:                        '┴',
-		sidebarWidth + 1 + scriptsWidth + 1: '┴',
+		scriptsStart - 1: '┴',
+		detailsStart - 1: '┴',
 	})
 
 	footer := "↑↓ move scripts • ←→ category • / search • d details • enter install • ? help • q quit"

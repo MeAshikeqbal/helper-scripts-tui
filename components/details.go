@@ -109,8 +109,8 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 
 	// Calculate usable width
 	usableWidth := width - 2
-	if usableWidth < 20 {
-		usableWidth = 20
+	if usableWidth < 1 {
+		usableWidth = 1
 	}
 
 	var content string
@@ -249,8 +249,8 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 
 	// Calculate usable width
 	usableWidth := width - 2
-	if usableWidth < 20 {
-		usableWidth = 20
+	if usableWidth < 1 {
+		usableWidth = 1
 	}
 
 	var content string

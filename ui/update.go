@@ -116,8 +116,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return m, tea.Quit
 				case "y":
 					runScript(m.installScriptURL, m.installScriptName)
-					m.confirm = false
-					return m, nil
+					return m, tea.Quit
 				case "n", "esc":
 					m.confirm = false
 					return m, nil
@@ -202,8 +201,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, tea.Quit
 			case "y":
 				runScript(m.installScriptURL, m.installScriptName)
-				m.confirm = false
-				return m, nil
+				return m, tea.Quit
 			case "n", "esc":
 				m.confirm = false
 				return m, nil

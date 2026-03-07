@@ -1,6 +1,7 @@
 package components
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/MeAshikeqbal/helper-scripts-tui/types"
@@ -9,8 +10,6 @@ import (
 )
 
 func RenderScripts(scripts []types.Script, cursor int, width, height int) string {
-	var out strings.Builder
-
 	selectedStyle := lipgloss.NewStyle().
 		Bold(true).
 		Foreground(lipgloss.Color("205"))
@@ -31,22 +30,30 @@ func RenderScripts(scripts []types.Script, cursor int, width, height int) string
 		end = len(scripts)
 	}
 
+	lines := make([]string, 0, end-start)
+
 	for i := start; i < end; i++ {
-		line := ""
+		prefix := ""
 		if i == cursor {
-			line = selectedStyle.Render("❯ " + scripts[i].Name)
+			prefix = "❯"
+		}
+
+		line := fmt.Sprintf("%-2s%s", prefix, scripts[i].Name)
+		if i == cursor {
+			line = selectedStyle.Render(line)
 		} else {
-			line = normalStyle.Render("  " + scripts[i].Name)
+			line = normalStyle.Render(line)
 		}
-		out.WriteString(line)
-		if i < end-1 {
-			out.WriteString("\n")
-		}
+
+		lines = append(lines, line)
 	}
+
+	content := strings.Join(lines, "\n")
 
 	style := lipgloss.NewStyle().
 		Width(width).
-		Height(height)
+		Height(height).
+		PaddingLeft(1)
 
-	return style.Render(out.String())
+	return style.Render(content)
 }
