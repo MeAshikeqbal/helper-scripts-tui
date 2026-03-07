@@ -25,6 +25,7 @@ type Model struct {
 	installScriptName string
 	fullscreenDetails bool
 	showHelp          bool
+	helpContext       string
 	detailsViewport   viewport.Model
 	viewingScript     types.Script
 	viewingMeta       *types.Metadata
@@ -66,6 +67,7 @@ func NewModel(version string) Model {
 		search:          ti,
 		metadata:        make(map[string]types.Metadata),
 		metadataLoading: true,
+		helpContext:     "main",
 	}
 }
 

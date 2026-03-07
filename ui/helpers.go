@@ -142,6 +142,22 @@ func selectedScript(scripts []types.Script, cursor int) (types.Script, bool) {
 	return scripts[cursor], true
 }
 
+func (m Model) currentHelpContext() string {
+	if m.confirm {
+		return "confirm"
+	}
+	if m.variantSelection {
+		return "variant"
+	}
+	if m.fullscreenDetails {
+		return "fullscreen"
+	}
+	if m.search.Focused() {
+		return "search"
+	}
+	return "main"
+}
+
 func horizontalRule(width int) string {
 	if width < 1 {
 		return ""

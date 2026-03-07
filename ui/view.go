@@ -10,6 +10,59 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+func appHeaderText(version string, count int) string {
+	return fmt.Sprintf("Helper Scripts TUI %s • %d scripts", version, count)
+}
+
+func helpRowsForContext(context string) (string, []string) {
+	switch context {
+	case "fullscreen":
+		return "Keybindings • Full Details", []string{
+			fmt.Sprintf("%-12s %s", "↑ ↓", "Scroll line"),
+			fmt.Sprintf("%-12s %s", "PgUp/PgDn", "Scroll page"),
+			fmt.Sprintf("%-12s %s", "Home/End", "Jump top/bottom"),
+			fmt.Sprintf("%-12s %s", "Enter", "Install"),
+			fmt.Sprintf("%-12s %s", "esc", "Back"),
+			fmt.Sprintf("%-12s %s", "?", "Help"),
+			fmt.Sprintf("%-12s %s", "q", "Quit"),
+		}
+	case "search":
+		return "Keybindings • Search", []string{
+			fmt.Sprintf("%-12s %s", "Type", "Filter scripts"),
+			fmt.Sprintf("%-12s %s", "Enter", "Exit search"),
+			fmt.Sprintf("%-12s %s", "esc", "Clear search"),
+			fmt.Sprintf("%-12s %s", "?", "Help"),
+			fmt.Sprintf("%-12s %s", "q", "Quit"),
+		}
+	case "variant":
+		return "Keybindings • Variant Select", []string{
+			fmt.Sprintf("%-12s %s", "↑ ↓", "Select variant"),
+			fmt.Sprintf("%-12s %s", "Enter", "Confirm variant"),
+			fmt.Sprintf("%-12s %s", "esc", "Cancel"),
+			fmt.Sprintf("%-12s %s", "?", "Help"),
+			fmt.Sprintf("%-12s %s", "q", "Quit"),
+		}
+	case "confirm":
+		return "Keybindings • Confirm Install", []string{
+			fmt.Sprintf("%-12s %s", "y", "Confirm install"),
+			fmt.Sprintf("%-12s %s", "n", "Cancel install"),
+			fmt.Sprintf("%-12s %s", "esc", "Cancel"),
+			fmt.Sprintf("%-12s %s", "?", "Help"),
+			fmt.Sprintf("%-12s %s", "q", "Quit"),
+		}
+	default:
+		return "Keybindings • Main", []string{
+			fmt.Sprintf("%-12s %s", "↑ ↓", "Navigate scripts"),
+			fmt.Sprintf("%-12s %s", "← →", "Change category"),
+			fmt.Sprintf("%-12s %s", "/", "Search"),
+			fmt.Sprintf("%-12s %s", "d", "Full details"),
+			fmt.Sprintf("%-12s %s", "Enter", "Install"),
+			fmt.Sprintf("%-12s %s", "?", "Help"),
+			fmt.Sprintf("%-12s %s", "q", "Quit"),
+		}
+	}
+}
+
 func (m Model) View() string {
 	containerWidth := m.state.Width - 2
 	if containerWidth < 60 {
@@ -22,26 +75,35 @@ func (m Model) View() string {
 	}
 
 	if m.showHelp {
-		title := lipgloss.NewStyle().
+		header := lipgloss.NewStyle().
 			Bold(true).
 			Width(contentWidth).
 			Align(lipgloss.Center).
-			Render("Keybindings")
+			Render(appHeaderText(m.version, len(m.state.Scripts)))
+
+		helpTitle, rows := helpRowsForContext(m.helpContext)
+
+		helpLabel := lipgloss.NewStyle().
+			Width(contentWidth).
+			Align(lipgloss.Center).
+			Render(helpTitle)
+
+		bodyHeight := m.state.Height - 8
+		if bodyHeight < 8 {
+			bodyHeight = 8
+		}
 
 		rowStyle := lipgloss.NewStyle().Width(contentWidth)
-		rows := []string{
-			fmt.Sprintf("%-8s %s", "↑ ↓", "Navigate scripts"),
-			fmt.Sprintf("%-8s %s", "← →", "Change category"),
-			fmt.Sprintf("%-8s %s", "/", "Search"),
-			fmt.Sprintf("%-8s %s", "d", "Full details"),
-			fmt.Sprintf("%-8s %s", "Enter", "Install"),
-			fmt.Sprintf("%-8s %s", "q", "Quit"),
-		}
 
 		helpRows := make([]string, 0, len(rows))
 		for _, row := range rows {
 			helpRows = append(helpRows, rowStyle.Render(row))
 		}
+
+		helpBody := lipgloss.NewStyle().
+			Width(contentWidth).
+			Height(bodyHeight).
+			Render(strings.Join(helpRows, "\n"))
 
 		footer := lipgloss.NewStyle().
 			Width(contentWidth).
@@ -50,9 +112,11 @@ func (m Model) View() string {
 
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
-			title,
+			header,
 			horizontalRule(contentWidth),
-			strings.Join(helpRows, "\n"),
+			helpLabel,
+			horizontalRule(contentWidth),
+			helpBody,
 			horizontalRule(contentWidth),
 			footer,
 		)
@@ -65,7 +129,7 @@ func (m Model) View() string {
 			Bold(true).
 			Width(contentWidth).
 			Align(lipgloss.Center).
-			Render(fmt.Sprintf("Helper Scripts TUI • %s • %d scripts", m.version, len(m.state.Scripts)))
+			Render(appHeaderText(m.version, len(m.state.Scripts)))
 
 		catIcon := categoryIcons[categoryFromPath(m.viewingScript)]
 		if catIcon == "" {
@@ -98,14 +162,14 @@ func (m Model) View() string {
 		Bold(true).
 		Width(contentWidth).
 		Align(lipgloss.Center).
-		Render(fmt.Sprintf("Helper Scripts TUI %s • %d scripts", m.version, len(m.state.Scripts)))
+		Render(appHeaderText(m.version, len(m.state.Scripts)))
 
 	if len(m.state.Scripts) == 0 {
 		title := lipgloss.NewStyle().
 			Bold(true).
 			Width(contentWidth).
 			Align(lipgloss.Center).
-			Render(fmt.Sprintf("Helper Scripts TUI • %s", m.version))
+			Render(appHeaderText(m.version, len(m.state.Scripts)))
 
 		loadingText := "Fetching helper scripts..."
 		if m.loadErr != "" {

@@ -72,6 +72,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		if msg.String() == "?" {
+			m.helpContext = m.currentHelpContext()
 			m.showHelp = true
 			return m, nil
 		}
