@@ -4,6 +4,12 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"sort"
+
+	"helper-scripts-tui/components"
+	appmodel "helper-scripts-tui/model"
+	"helper-scripts-tui/services"
+	"helper-scripts-tui/types"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
@@ -11,79 +17,74 @@ import (
 	"github.com/sahilm/fuzzy"
 )
 
-type model struct {
-	width  int
-	height int
-
-	scripts  []Script
-	filtered []Script
-
-	cursor int
-
+type uiModel struct {
+	state   appmodel.Model
 	search  textinput.Model
 	confirm bool
 	loadErr string
 }
 
-type scriptsLoadedMsg []Script
+type scriptsLoadedMsg []types.Script
 
-func loadScripts() tea.Cmd {
-	return func() tea.Msg {
-		// Try cache first for fast startup.
-		scripts, err := loadCache()
-		if err == nil && len(scripts) > 0 {
-			return scriptsLoadedMsg(scripts)
-		}
+var outer = lipgloss.NewStyle().
+	Border(lipgloss.RoundedBorder()).
+	Padding(1)
 
-		// Fallback to GitHub when cache is missing/unusable.
-		scripts, err = FetchScripts()
-		if err != nil {
-			return err
-		}
-		saveCache(scripts)
-
-		return scriptsLoadedMsg(scripts)
-	}
-}
-
-func refreshScripts() tea.Cmd {
-	return func() tea.Msg {
-		scripts, err := FetchScripts()
-		if err != nil {
-			return nil
-		}
-
-		saveCache(scripts)
-		return scriptsLoadedMsg(scripts)
-	}
+var categoryLabels = map[string]string{
+	"ct":   "Containers",
+	"vm":   "VMs",
+	"misc": "Utilities",
+	"net":  "Networking",
 }
 
 var categoryIcons = map[string]string{
 	"ct":   "📦",
 	"vm":   "💻",
 	"misc": "⚙",
+	"net":  "🌐",
 }
 
-var panel = lipgloss.NewStyle().
-	Padding(1)
+func loadScripts() tea.Cmd {
+	return func() tea.Msg {
+		scripts, err := services.LoadCache()
+		if err == nil && len(scripts) > 0 {
+			return scriptsLoadedMsg(scripts)
+		}
 
-var outer = lipgloss.NewStyle().
-	Border(lipgloss.RoundedBorder()).
-	Padding(1)
+		scripts, err = services.FetchScripts()
+		if err != nil {
+			return err
+		}
 
-func initialModel() model {
-	ti := textinput.New()
-	ti.Placeholder = "search..."
-	ti.Focus()
-
-	return model{
-		scripts:  nil,
-		filtered: nil,
-		search:   ti,
+		services.SaveCache(scripts)
+		return scriptsLoadedMsg(scripts)
 	}
 }
 
-func (m model) Init() tea.Cmd {
+func refreshScripts() tea.Cmd {
+	return func() tea.Msg {
+		scripts, err := services.FetchScripts()
+		if err != nil {
+			return nil
+		}
+
+		services.SaveCache(scripts)
+		return scriptsLoadedMsg(scripts)
+	}
+}
+
+func initialModel() uiModel {
+	ti := textinput.New()
+	ti.Placeholder = "Press / to search..."
+	ti.Blur()
+
+	return uiModel{
+		state:  appmodel.Model{},
+		search: ti,
+	}
+}
+
+func (m uiModel) Init() tea.Cmd {
 	return tea.Batch(
 		textinput.Blink,
 		loadScripts(),
@@ -91,30 +92,7 @@ func (m model) Init() tea.Cmd {
 	)
 }
 
-func filterScripts(scripts []Script, query string) []Script {
-
-	if query == "" {
-		return scripts
-	}
-
-	var names []string
-
-	for _, s := range scripts {
-		names = append(names, s.Name)
-	}
-
-	matches := fuzzy.Find(query, names)
-
-	var result []Script
-
-	for _, m := range matches {
-		result = append(result, scripts[m.Index])
-	}
-
-	return result
-}
-
-func runScript(script Script) {
+func runScript(script types.Script) {
 	cmd := exec.Command("bash", "-c",
 		fmt.Sprintf("bash -c \"$(curl -fsSL %s)\"", script.URL))
 
@@ -125,36 +103,156 @@ func runScript(script Script) {
 	_ = cmd.Run()
 }
 
-func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func filterScripts(scripts []types.Script, query string) []types.Script {
+	if query == "" {
+		return scripts
+	}
 
+	names := make([]string, 0, len(scripts))
+	for _, s := range scripts {
+		names = append(names, s.Name)
+	}
+
+	matches := fuzzy.Find(query, names)
+	result := make([]types.Script, 0, len(matches))
+	for _, match := range matches {
+		result = append(result, scripts[match.Index])
+	}
+
+	return result
+}
+
+func filterByCategory(scripts []types.Script, cat string) []types.Script {
+	if cat == "" {
+		return scripts
+	}
+
+	result := make([]types.Script, 0, len(scripts))
+	for _, s := range scripts {
+		if s.Category == cat {
+			result = append(result, s)
+		}
+	}
+
+	return result
+}
+
+func extractCategories(scripts []types.Script) []string {
+	seen := make(map[string]struct{})
+	for _, s := range scripts {
+		if s.Category == "" {
+			continue
+		}
+		seen[s.Category] = struct{}{}
+	}
+
+	preferred := []string{"ct", "vm", "misc"}
+	categories := make([]string, 0, len(seen))
+
+	for _, cat := range preferred {
+		if _, ok := seen[cat]; ok {
+			categories = append(categories, cat)
+			delete(seen, cat)
+		}
+	}
+
+	if len(seen) > 0 {
+		extra := make([]string, 0, len(seen))
+		for cat := range seen {
+			extra = append(extra, cat)
+		}
+		sort.Strings(extra)
+		categories = append(categories, extra...)
+	}
+
+	return categories
+}
+
+func categoryDisplay(cat string) string {
+	icon := categoryIcons[cat]
+	if icon == "" {
+		icon = "🌐"
+	}
+
+	label := categoryLabels[cat]
+	if label == "" {
+		label = cat
+	}
+
+	return fmt.Sprintf("%s %s", icon, label)
+}
+
+func selectedCategory(state appmodel.Model) string {
+	if len(state.Categories) == 0 {
+		return ""
+	}
+	if state.Category < 0 || state.Category >= len(state.Categories) {
+		return ""
+	}
+	return state.Categories[state.Category]
+}
+
+func applyFilters(m uiModel) uiModel {
+	cat := selectedCategory(m.state)
+	m.state.Filtered = filterScripts(filterByCategory(m.state.Scripts, cat), m.search.Value())
+
+	if len(m.state.Filtered) == 0 {
+		m.state.Cursor = 0
+	} else if m.state.Cursor >= len(m.state.Filtered) {
+		m.state.Cursor = len(m.state.Filtered) - 1
+	} else if m.state.Cursor < 0 {
+		m.state.Cursor = 0
+	}
+
+	return m
+}
+
+func selectedScript(scripts []types.Script, cursor int) (types.Script, bool) {
+	if len(scripts) == 0 || cursor < 0 || cursor >= len(scripts) {
+		return types.Script{}, false
+	}
+	return scripts[cursor], true
+}
+
+func (m uiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 
 	switch msg := msg.(type) {
 	case scriptsLoadedMsg:
-		m.scripts = msg
-		m.filtered = msg
+		currentCategory := selectedCategory(m.state)
+		m.state.Scripts = msg
+		m.state.Categories = extractCategories(msg)
+
+		m.state.Category = 0
+		for i, cat := range m.state.Categories {
+			if cat == currentCategory {
+				m.state.Category = i
+				break
+			}
+		}
+
 		m.loadErr = ""
+		m = applyFilters(m)
 
 	case error:
 		m.loadErr = msg.Error()
 
 	case tea.WindowSizeMsg:
-		m.width = msg.Width
-		m.height = msg.Height
+		m.state.Width = msg.Width
+		m.state.Height = msg.Height
 
 	case tea.KeyMsg:
-
 		if m.confirm {
 			switch msg.String() {
 			case "ctrl+c", "q":
 				return m, tea.Quit
 			case "y":
-				if len(m.filtered) > 0 {
-					runScript(m.filtered[m.cursor])
+				if script, ok := selectedScript(m.state.Filtered, m.state.Cursor); ok {
+					runScript(script)
 				}
 				m.confirm = false
 				return m, nil
-			case "n":
+			case "n", "esc":
 				m.confirm = false
 				return m, nil
 			default:
@@ -163,160 +261,158 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		switch msg.String() {
-
 		case "ctrl+c", "q":
 			return m, tea.Quit
 
-		case "up":
-			if m.cursor > 0 {
-				m.cursor--
-			}
+		case "/":
+			m.search.Focus()
+			return m, nil
 
-		case "down":
-			if m.cursor < len(m.filtered)-1 {
-				m.cursor++
-			}
-
-		case "enter":
-
-			if len(m.filtered) == 0 {
+		case "esc":
+			if m.search.Focused() {
+				m.search.Blur()
 				return m, nil
 			}
 
+		case "left":
+			if !m.search.Focused() && m.state.Category > 0 {
+				m.state.Category--
+				m.state.Cursor = 0
+				m = applyFilters(m)
+			}
+
+		case "right":
+			if !m.search.Focused() && m.state.Category < len(m.state.Categories)-1 {
+				m.state.Category++
+				m.state.Cursor = 0
+				m = applyFilters(m)
+			}
+
+		case "up":
+			if !m.search.Focused() && m.state.Cursor > 0 {
+				m.state.Cursor--
+			}
+
+		case "down":
+			if !m.search.Focused() && m.state.Cursor < len(m.state.Filtered)-1 {
+				m.state.Cursor++
+			}
+
+		case "enter":
+			if m.search.Focused() {
+				m.search.Blur()
+				return m, nil
+			}
+			if len(m.state.Filtered) == 0 {
+				return m, nil
+			}
 			m.confirm = true
 		}
 	}
 
 	m.search, cmd = m.search.Update(msg)
-
-	m.filtered = filterScripts(m.scripts, m.search.Value())
-	if len(m.filtered) == 0 {
-		m.cursor = 0
-	} else if m.cursor >= len(m.filtered) {
-		m.cursor = len(m.filtered) - 1
-	}
+	m = applyFilters(m)
 
 	return m, cmd
 }
 
-func (m model) View() string {
-	containerWidth := m.width - 2
-	if containerWidth < 20 {
-		containerWidth = 20
+func (m uiModel) View() string {
+	containerWidth := m.state.Width - 2
+	if containerWidth < 60 {
+		containerWidth = 60
 	}
 
 	contentWidth := containerWidth - 4
-	if contentWidth < 20 {
-		contentWidth = 20
+	if contentWidth < 40 {
+		contentWidth = 40
 	}
 
 	header := lipgloss.NewStyle().
 		Bold(true).
-		Width(m.width).
+		Width(contentWidth).
 		Align(lipgloss.Center).
-		Render("Proxmox Script Hub")
-	if len(m.scripts) == 0 {
-		loading := "Loading scripts from GitHub..."
+		Render("Proxmox VE Helper-Scripts Tui")
+
+	if len(m.state.Scripts) == 0 {
+		status := "Loading scripts from GitHub..."
 		if m.loadErr != "" {
-			loading = fmt.Sprintf("Failed to load scripts: %s", m.loadErr)
+			status = fmt.Sprintf("Failed to load scripts: %s", m.loadErr)
 		}
 
 		ui := lipgloss.JoinVertical(
 			lipgloss.Left,
 			header,
-			loading,
+			status,
 		)
-
 		return outer.Width(containerWidth).Render(ui)
 	}
 
-	search := "Search: " + m.search.View()
+	searchLabel := "Search (/): " + m.search.View()
 
-	leftWidth := m.width * 55 / 100
-	rightWidth := m.width * 45 / 100
-	if leftWidth < 10 {
-		leftWidth = 10
-	}
-	if rightWidth < 10 {
-		rightWidth = 10
+	bodyHeight := m.state.Height - 9
+	if bodyHeight < 8 {
+		bodyHeight = 8
 	}
 
-	panelHeight := m.height - 8
-	if panelHeight < 3 {
-		panelHeight = 3
+	sidebarWidth := 20
+	remaining := contentWidth - sidebarWidth
+	if remaining < 20 {
+		remaining = 20
+	}
+	scriptsWidth := remaining / 2
+	detailsWidth := remaining - scriptsWidth
+
+	sidebarCategories := make([]string, 0, len(m.state.Categories))
+	for _, cat := range m.state.Categories {
+		sidebarCategories = append(sidebarCategories, categoryDisplay(cat))
 	}
 
-	/* SCRIPT LIST */
+	sidebar := components.RenderSidebar(
+		sidebarCategories,
+		m.state.Category,
+		bodyHeight,
+	)
 
-	list := ""
+	scriptsPanel := components.RenderScripts(
+		m.state.Filtered,
+		m.state.Cursor,
+		scriptsWidth,
+		bodyHeight,
+	)
 
-	visible := m.height - 12
-	if visible < 1 {
-		visible = 1
+	detailScript := types.Script{
+		Name:        "No script selected",
+		Category:    selectedCategory(m.state),
+		Description: "Choose a category or adjust search to see scripts.",
+	}
+	if script, ok := selectedScript(m.state.Filtered, m.state.Cursor); ok {
+		detailScript = script
 	}
 
-	start := 0
-	if m.cursor >= visible {
-		start = m.cursor - visible + 1
-	}
-
-	end := start + visible
-	if end > len(m.filtered) {
-		end = len(m.filtered)
-	}
-
-	for i := start; i < end; i++ {
-
-		cursor := " "
-
-		if m.cursor == i {
-			cursor = ">"
-		}
-
-		list += fmt.Sprintf("%s %s\n", cursor, m.filtered[i].Name)
-	}
-
-	listPanel := panel.Width(leftWidth).Height(panelHeight).Render(list)
-
-	/* DETAILS */
-
-	details := ""
-
-	if len(m.filtered) > 0 {
-
-		s := m.filtered[m.cursor]
-		icon := categoryIcons[s.Category]
-		if icon == "" {
-			icon = "🌐"
-		}
-		category := fmt.Sprintf("%s %s", icon, s.Category)
-
-		details = fmt.Sprintf(
-			"Name: %s\nCategory: %s\nPath: %s\nDescription: %s\n",
-			s.Name,
-			category,
-			s.Path,
-			s.Description,
-		)
-	}
-
-	detailPanel := panel.Width(rightWidth).Height(panelHeight).Render(details)
+	detailsPanel := components.RenderDetails(
+		detailScript,
+		detailsWidth,
+		bodyHeight,
+	)
 
 	body := lipgloss.JoinHorizontal(
 		lipgloss.Top,
-		listPanel,
-		detailPanel,
+		sidebar,
+		scriptsPanel,
+		detailsPanel,
 	)
 
-	footer := "↑/↓ move • enter install • q quit"
-	if m.confirm && len(m.filtered) > 0 {
-		footer = fmt.Sprintf("Install %s? Press y to confirm, n to cancel", m.filtered[m.cursor].Name)
+	footer := "↑↓ move scripts • ←→ category • / search • enter install • q quit"
+	if m.confirm {
+		if script, ok := selectedScript(m.state.Filtered, m.state.Cursor); ok {
+			footer = fmt.Sprintf("Install %s? Press y to confirm, n to cancel", script.Name)
+		}
 	}
 
 	ui := lipgloss.JoinVertical(
 		lipgloss.Left,
 		header,
-		search,
+		searchLabel,
 		body,
 		footer,
 	)
@@ -325,7 +421,6 @@ func (m model) View() string {
 }
 
 func main() {
-
 	p := tea.NewProgram(initialModel(), tea.WithAltScreen())
 
 	if _, err := p.Run(); err != nil {

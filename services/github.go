@@ -1,4 +1,4 @@
-package main
+package services
 
 import (
 	"bufio"
@@ -6,28 +6,21 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"helper-scripts-tui/types"
 )
 
-type Script struct {
-	Name        string
-	Path        string
-	URL         string
-	Category    string
-	Description string
-}
-type TreeResponse struct {
+type treeResponse struct {
 	Tree []struct {
 		Path string `json:"path"`
 		Type string `json:"type"`
 	} `json:"tree"`
 }
 
-func FetchScripts() ([]Script, error) {
+func FetchScripts() ([]types.Script, error) {
 	url := "https://api.github.com/repos/community-scripts/ProxmoxVE/git/trees/main?recursive=1"
 	base := "https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/"
-	client := &http.Client{
-		Timeout: 10 * time.Second,
-	}
+	client := &http.Client{Timeout: 10 * time.Second}
 
 	resp, err := client.Get(url)
 	if err != nil {
@@ -35,21 +28,19 @@ func FetchScripts() ([]Script, error) {
 	}
 	defer resp.Body.Close()
 
-	var data TreeResponse
+	var data treeResponse
 	err = json.NewDecoder(resp.Body).Decode(&data)
 	if err != nil {
 		return nil, err
 	}
 
-	var scripts []Script
+	var scripts []types.Script
 
 	for _, file := range data.Tree {
-
 		if strings.HasSuffix(file.Path, ".sh") &&
 			(strings.HasPrefix(file.Path, "ct/") ||
 				strings.HasPrefix(file.Path, "vm/") ||
 				strings.HasPrefix(file.Path, "misc/")) {
-
 			name := strings.TrimSuffix(file.Path, ".sh")
 			parts := strings.Split(name, "/")
 			if len(parts) < 2 {
@@ -60,7 +51,7 @@ func FetchScripts() ([]Script, error) {
 			name = parts[1]
 			scriptURL := base + file.Path
 
-			scripts = append(scripts, Script{
+			scripts = append(scripts, types.Script{
 				Name:        name,
 				Path:        file.Path,
 				URL:         scriptURL,
@@ -74,9 +65,7 @@ func FetchScripts() ([]Script, error) {
 }
 
 func fetchDescription(url string) string {
-	client := &http.Client{
-		Timeout: 10 * time.Second,
-	}
+	client := &http.Client{Timeout: 10 * time.Second}
 
 	resp, err := client.Get(url)
 	if err != nil {
@@ -93,7 +82,6 @@ func fetchDescription(url string) string {
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 
-		// Skip shebang line.
 		if strings.HasPrefix(line, "#!") {
 			continue
 		}

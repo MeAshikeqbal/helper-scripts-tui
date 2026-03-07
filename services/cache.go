@@ -1,9 +1,11 @@
-package main
+package services
 
 import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"helper-scripts-tui/types"
 )
 
 func cacheFile() string {
@@ -12,13 +14,13 @@ func cacheFile() string {
 		return "scripts.json"
 	}
 
-	path := filepath.Join(dir, "pve-hub")
+	path := filepath.Join(dir, "helper-scripts-tui")
 	_ = os.MkdirAll(path, 0o755)
 
 	return filepath.Join(path, "scripts.json")
 }
 
-func saveCache(scripts []Script) {
+func SaveCache(scripts []types.Script) {
 	file := cacheFile()
 
 	f, err := os.Create(file)
@@ -30,7 +32,7 @@ func saveCache(scripts []Script) {
 	_ = json.NewEncoder(f).Encode(scripts)
 }
 
-func loadCache() ([]Script, error) {
+func LoadCache() ([]types.Script, error) {
 	file := cacheFile()
 
 	f, err := os.Open(file)
@@ -39,7 +41,7 @@ func loadCache() ([]Script, error) {
 	}
 	defer f.Close()
 
-	var scripts []Script
+	var scripts []types.Script
 	err = json.NewDecoder(f).Decode(&scripts)
 
 	return scripts, err
