@@ -1,0 +1,94 @@
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"net/http"
+	"strings"
+)
+
+type Script struct {
+	Name        string
+	Path        string
+	URL         string
+	Category    string
+	Description string
+}
+type TreeResponse struct {
+	Tree []struct {
+		Path string `json:"path"`
+		Type string `json:"type"`
+	} `json:"tree"`
+}
+
+func FetchScripts() ([]Script, error) {
+	url := "https://api.github.com/repos/community-scripts/ProxmoxVE/git/trees/main?recursive=1"
+	base := "https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/"
+
+	resp, err := http.Get(url)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	var data TreeResponse
+	err = json.NewDecoder(resp.Body).Decode(&data)
+	if err != nil {
+		return nil, err
+	}
+
+	var scripts []Script
+
+	for _, file := range data.Tree {
+
+		if strings.HasSuffix(file.Path, ".sh") &&
+			(strings.HasPrefix(file.Path, "ct/") ||
+				strings.HasPrefix(file.Path, "vm/") ||
+				strings.HasPrefix(file.Path, "misc/")) {
+
+			name := strings.TrimSuffix(file.Path, ".sh")
+			parts := strings.Split(name, "/")
+			if len(parts) < 2 {
+				continue
+			}
+
+			category := strings.Split(file.Path, "/")[0]
+			name = parts[1]
+			scriptURL := base + file.Path
+
+			scripts = append(scripts, Script{
+				Name:        name,
+				Path:        file.Path,
+				URL:         scriptURL,
+				Category:    category,
+				Description: fetchDescription(scriptURL),
+			})
+		}
+	}
+
+	return scripts, nil
+}
+
+func fetchDescription(url string) string {
+	resp, err := http.Get(url)
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return ""
+	}
+
+	scanner := bufio.NewScanner(resp.Body)
+
+	for i := 0; i < 5 && scanner.Scan(); i++ {
+		line := strings.TrimSpace(scanner.Text())
+
+		if strings.HasPrefix(line, "#") {
+			return strings.TrimSpace(strings.TrimPrefix(line, "#"))
+		}
+	}
+
+	return ""
+}
