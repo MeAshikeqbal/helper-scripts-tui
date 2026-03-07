@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"helper-scripts-tui/types"
+	"github.com/MeAshikeqbal/helper-scripts-tui/types"
 
 	"github.com/charmbracelet/lipgloss"
 )

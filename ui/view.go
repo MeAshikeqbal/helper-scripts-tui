@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"helper-scripts-tui/components"
-	"helper-scripts-tui/types"
+	"github.com/MeAshikeqbal/helper-scripts-tui/components"
+	"github.com/MeAshikeqbal/helper-scripts-tui/types"
 
 	"github.com/charmbracelet/lipgloss"
 )

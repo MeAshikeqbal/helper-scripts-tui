@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"helper-scripts-tui/types"
+	"github.com/MeAshikeqbal/helper-scripts-tui/types"
 )
 
 func metadataCacheFile() string {

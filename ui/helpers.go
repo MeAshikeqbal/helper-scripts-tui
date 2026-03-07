@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	appmodel "helper-scripts-tui/model"
-	"helper-scripts-tui/types"
+	appmodel "github.com/MeAshikeqbal/helper-scripts-tui/model"
+	"github.com/MeAshikeqbal/helper-scripts-tui/types"
 
 	"github.com/sahilm/fuzzy"
 )

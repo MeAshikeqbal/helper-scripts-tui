@@ -5,7 +5,7 @@ import (
 	"os"
 	"runtime/debug"
 
-	"helper-scripts-tui/ui"
+	"github.com/MeAshikeqbal/helper-scripts-tui/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

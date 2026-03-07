@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"helper-scripts-tui/types"
+	"github.com/MeAshikeqbal/helper-scripts-tui/types"
 )
 
 type treeResponse struct {

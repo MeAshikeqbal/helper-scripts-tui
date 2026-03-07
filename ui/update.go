@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"helper-scripts-tui/components"
+	"github.com/MeAshikeqbal/helper-scripts-tui/components"
 
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"

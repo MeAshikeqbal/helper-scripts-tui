@@ -5,8 +5,8 @@ import (
 	"os"
 	"os/exec"
 
-	"helper-scripts-tui/services"
-	"helper-scripts-tui/types"
+	"github.com/MeAshikeqbal/helper-scripts-tui/services"
+	"github.com/MeAshikeqbal/helper-scripts-tui/types"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

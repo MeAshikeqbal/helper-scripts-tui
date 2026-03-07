@@ -1,8 +1,8 @@
 package ui
 
 import (
-	appmodel "helper-scripts-tui/model"
-	"helper-scripts-tui/types"
+	appmodel "github.com/MeAshikeqbal/helper-scripts-tui/model"
+	"github.com/MeAshikeqbal/helper-scripts-tui/types"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"

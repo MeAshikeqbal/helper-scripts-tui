@@ -1,4 +1,4 @@
-module helper-scripts-tui
+module github.com/MeAshikeqbal/helper-scripts-tui
 
 go 1.24.2
 

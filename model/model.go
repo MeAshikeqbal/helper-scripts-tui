@@ -1,6 +1,6 @@
 package model
 
-import "helper-scripts-tui/types"
+import "github.com/MeAshikeqbal/helper-scripts-tui/types"
 
 type Model struct {
 	Width  int
