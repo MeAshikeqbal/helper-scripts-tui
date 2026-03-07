@@ -42,13 +42,11 @@ curl -fsSL https://raw.githubusercontent.com/MeAshikeqbal/helper-scripts-tui/mai
 
 This will download the binary and install it to `/usr/local/bin/hst`.
 
-> **Note:** Currently installs `v0.0.1-alpha`. The script will be updated with each new release.
-
 ### Manual Binary Install
 
 ```bash
-# Download the release (replace version as needed)
-curl -L https://github.com/MeAshikeqbal/helper-scripts-tui/releases/download/v0.0.1-alpha/hst-linux-amd64 -o hst
+# Download a specific release (replace version as needed)
+curl -L https://github.com/MeAshikeqbal/helper-scripts-tui/releases/download/v0.1.0-beta/hst-linux-amd64 -o hst
 
 # Make it executable
 chmod +x hst
@@ -101,7 +99,7 @@ Version is resolved in this order:
 Release build example:
 
 ```bash
-go build -ldflags "-X main.version=v0.1.0" .
+go build -ldflags "-X main.version=v0.1.0-beta" .
 ```
 
 ## Keybindings

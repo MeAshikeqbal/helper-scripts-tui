@@ -3,17 +3,22 @@
 set -e
 
 REPO="MeAshikeqbal/helper-scripts-tui"
-VERSION="${VERSION:-v0.0.1-alpha}"  # Update this for each release
+VERSION="${VERSION:-latest}"
 BIN="hst"
 
-echo "Installing Helper Scripts TUI ${VERSION}..."
+if [[ "$VERSION" == "latest" ]]; then
+	DOWNLOAD_URL="https://github.com/$REPO/releases/latest/download/hst-linux-amd64"
+	echo "Installing Helper Scripts TUI (latest release)..."
+else
+	DOWNLOAD_URL="https://github.com/$REPO/releases/download/$VERSION/hst-linux-amd64"
+	echo "Installing Helper Scripts TUI ${VERSION}..."
+fi
 
-curl -L https://github.com/$REPO/releases/download/$VERSION/hst-linux-amd64 \
--o $BIN
+curl -fL "$DOWNLOAD_URL" -o "$BIN"
 
-chmod +x $BIN
+chmod +x "$BIN"
 
-sudo mv $BIN /usr/local/bin/
+sudo mv "$BIN" /usr/local/bin/
 
 echo
 echo "Installed successfully!"
