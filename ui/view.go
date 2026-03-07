@@ -272,13 +272,14 @@ func (m Model) View() string {
 	)
 
 	sepHeader := horizontalRule(contentWidth)
+	// Account for vertical separators (1 char each) when placing junctions
 	bodyTopSep := horizontalRuleWithJunctions(contentWidth, map[int]rune{
-		sidebarWidth:                    '┬',
-		sidebarWidth + scriptsWidth + 1: '┬',
+		sidebarWidth:                        '┬',
+		sidebarWidth + 1 + scriptsWidth + 1: '┬',
 	})
 	bodyBottomSep := horizontalRuleWithJunctions(contentWidth, map[int]rune{
-		sidebarWidth:                    '┴',
-		sidebarWidth + scriptsWidth + 1: '┴',
+		sidebarWidth:                        '┴',
+		sidebarWidth + 1 + scriptsWidth + 1: '┴',
 	})
 
 	footer := "↑↓ move scripts • ←→ category • / search • d details • enter install • ? help • q quit"
