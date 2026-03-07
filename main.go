@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/bubbles/textinput"
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/sahilm/fuzzy"
 )
 
 type model struct {
@@ -20,7 +20,28 @@ type model struct {
 
 	cursor int
 
-	search textinput.Model
+	search  textinput.Model
+	confirm bool
+	loadErr string
+}
+
+type scriptsLoadedMsg []Script
+
+func loadScripts() tea.Cmd {
+	return func() tea.Msg {
+		scripts, err := FetchScripts()
+		if err != nil {
+			return err
+		}
+
+		return scriptsLoadedMsg(scripts)
+	}
+}
+
+var categoryIcons = map[string]string{
+	"ct":   "📦",
+	"vm":   "💻",
+	"misc": "⚙",
 }
 
 var border = lipgloss.NewStyle().
@@ -28,22 +49,22 @@ var border = lipgloss.NewStyle().
 	Padding(1)
 
 func initialModel() model {
-
-	scripts, _ := FetchScripts()
-
 	ti := textinput.New()
 	ti.Placeholder = "search..."
 	ti.Focus()
 
 	return model{
-		scripts:  scripts,
-		filtered: scripts,
+		scripts:  nil,
+		filtered: nil,
 		search:   ti,
 	}
 }
 
 func (m model) Init() tea.Cmd {
-	return textinput.Blink
+	return tea.Batch(
+		textinput.Blink,
+		loadScripts(),
+	)
 }
 
 func filterScripts(scripts []Script, query string) []Script {
@@ -68,17 +89,54 @@ func filterScripts(scripts []Script, query string) []Script {
 
 	return result
 }
+
+func runScript(script Script) {
+	cmd := exec.Command("bash", "-c",
+		fmt.Sprintf("bash -c \"$(curl -fsSL %s)\"", script.URL))
+
+	cmd.Stdout = os.Stdout
+	cmd.Stdin = os.Stdin
+	cmd.Stderr = os.Stderr
+
+	_ = cmd.Run()
+}
+
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	var cmd tea.Cmd
 
 	switch msg := msg.(type) {
+	case scriptsLoadedMsg:
+		m.scripts = msg
+		m.filtered = msg
+		m.loadErr = ""
+
+	case error:
+		m.loadErr = msg.Error()
 
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
 
 	case tea.KeyMsg:
+
+		if m.confirm {
+			switch msg.String() {
+			case "ctrl+c", "q":
+				return m, tea.Quit
+			case "y":
+				if len(m.filtered) > 0 {
+					runScript(m.filtered[m.cursor])
+				}
+				m.confirm = false
+				return m, nil
+			case "n":
+				m.confirm = false
+				return m, nil
+			default:
+				return m, nil
+			}
+		}
 
 		switch msg.String() {
 
@@ -101,22 +159,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 
-			script := m.filtered[m.cursor]
-
-			cmd := exec.Command("bash", "-c",
-				fmt.Sprintf("bash -c \"$(curl -fsSL %s)\"", script.URL))
-
-			cmd.Stdout = os.Stdout
-			cmd.Stdin = os.Stdin
-			cmd.Stderr = os.Stderr
-
-			cmd.Run()
+			m.confirm = true
 		}
 	}
 
 	m.search, cmd = m.search.Update(msg)
 
 	m.filtered = filterScripts(m.scripts, m.search.Value())
+	if len(m.filtered) == 0 {
+		m.cursor = 0
+	} else if m.cursor >= len(m.filtered) {
+		m.cursor = len(m.filtered) - 1
+	}
 
 	return m, cmd
 }
@@ -124,6 +178,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m model) View() string {
 
 	header := lipgloss.NewStyle().Bold(true).Render("Proxmox Script Hub")
+	if len(m.scripts) == 0 {
+		if m.loadErr != "" {
+			return fmt.Sprintf("%s\n\nFailed to load scripts: %s", header, m.loadErr)
+		}
+		return fmt.Sprintf("%s\n\nLoading scripts from GitHub...", header)
+	}
 
 	search := "Search: " + m.search.View()
 
@@ -166,14 +226,18 @@ func (m model) View() string {
 	if len(m.filtered) > 0 {
 
 		s := m.filtered[m.cursor]
-
-		category := strings.Split(s.Path, "/")[0]
+		icon := categoryIcons[s.Category]
+		if icon == "" {
+			icon = "🌐"
+		}
+		category := fmt.Sprintf("%s %s", icon, s.Category)
 
 		details = fmt.Sprintf(
-			"Name: %s\nCategory: %s\nPath: %s\n",
+			"Name: %s\nCategory: %s\nPath: %s\nDescription: %s\n",
 			s.Name,
 			category,
 			s.Path,
+			s.Description,
 		)
 	}
 
@@ -185,7 +249,10 @@ func (m model) View() string {
 		detailPanel,
 	)
 
-	footer := "↑/↓ move • enter run • q quit"
+	footer := "↑/↓ move • enter install • q quit"
+	if m.confirm && len(m.filtered) > 0 {
+		footer = fmt.Sprintf("Install %s? Press y to confirm, n to cancel", m.filtered[m.cursor].Name)
+	}
 
 	ui := lipgloss.JoinVertical(
 		lipgloss.Left,

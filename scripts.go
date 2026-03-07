@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"time"
 )
 
 type Script struct {
@@ -24,8 +25,11 @@ type TreeResponse struct {
 func FetchScripts() ([]Script, error) {
 	url := "https://api.github.com/repos/community-scripts/ProxmoxVE/git/trees/main?recursive=1"
 	base := "https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/"
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+	}
 
-	resp, err := http.Get(url)
+	resp, err := client.Get(url)
 	if err != nil {
 		return nil, err
 	}
@@ -70,7 +74,11 @@ func FetchScripts() ([]Script, error) {
 }
 
 func fetchDescription(url string) string {
-	resp, err := http.Get(url)
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+	}
+
+	resp, err := client.Get(url)
 	if err != nil {
 		return ""
 	}
