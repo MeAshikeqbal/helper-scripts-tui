@@ -64,8 +64,7 @@ var categoryIcons = map[string]string{
 	"misc": "⚙",
 }
 
-var border = lipgloss.NewStyle().
-	Border(lipgloss.RoundedBorder()).
+var panel = lipgloss.NewStyle().
 	Padding(1)
 
 var outer = lipgloss.NewStyle().
@@ -201,19 +200,19 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) View() string {
-	outerWidth := m.width - 2
-	if outerWidth < 20 {
-		outerWidth = 20
+	containerWidth := m.width - 2
+	if containerWidth < 20 {
+		containerWidth = 20
 	}
 
-	contentWidth := outerWidth - 4
-	if contentWidth < 16 {
-		contentWidth = 16
+	contentWidth := containerWidth - 4
+	if contentWidth < 20 {
+		contentWidth = 20
 	}
 
 	header := lipgloss.NewStyle().
 		Bold(true).
-		Width(contentWidth).
+		Width(m.width).
 		Align(lipgloss.Center).
 		Render("Proxmox Script Hub")
 	if len(m.scripts) == 0 {
@@ -228,26 +227,40 @@ func (m model) View() string {
 			loading,
 		)
 
-		return outer.Width(outerWidth).Render(ui)
+		return outer.Width(containerWidth).Render(ui)
 	}
 
 	search := "Search: " + m.search.View()
 
-	leftWidth := contentWidth * 55 / 100
-	rightWidth := contentWidth * 45 / 100
+	leftWidth := m.width * 55 / 100
+	rightWidth := m.width * 45 / 100
+	if leftWidth < 10 {
+		leftWidth = 10
+	}
+	if rightWidth < 10 {
+		rightWidth = 10
+	}
+
+	panelHeight := m.height - 8
+	if panelHeight < 3 {
+		panelHeight = 3
+	}
 
 	/* SCRIPT LIST */
 
 	list := ""
 
-	start := 0
-	maxItems := m.height / 2
-
-	if m.cursor > maxItems {
-		start = m.cursor - maxItems
+	visible := m.height - 12
+	if visible < 1 {
+		visible = 1
 	}
 
-	end := start + maxItems
+	start := 0
+	if m.cursor >= visible {
+		start = m.cursor - visible + 1
+	}
+
+	end := start + visible
 	if end > len(m.filtered) {
 		end = len(m.filtered)
 	}
@@ -263,7 +276,7 @@ func (m model) View() string {
 		list += fmt.Sprintf("%s %s\n", cursor, m.filtered[i].Name)
 	}
 
-	listPanel := border.Width(leftWidth).Render(list)
+	listPanel := panel.Width(leftWidth).Height(panelHeight).Render(list)
 
 	/* DETAILS */
 
@@ -287,7 +300,7 @@ func (m model) View() string {
 		)
 	}
 
-	detailPanel := border.Width(rightWidth).Render(details)
+	detailPanel := panel.Width(rightWidth).Height(panelHeight).Render(details)
 
 	body := lipgloss.JoinHorizontal(
 		lipgloss.Top,
@@ -308,7 +321,7 @@ func (m model) View() string {
 		footer,
 	)
 
-	return outer.Width(outerWidth).Render(ui)
+	return outer.Width(containerWidth).Render(ui)
 }
 
 func main() {

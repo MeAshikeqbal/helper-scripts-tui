@@ -103,14 +103,12 @@ func fetchDescription(url string) string {
 			if desc != "" {
 				return desc
 			}
-			continue
 		}
 
-		// Stop scanning once the initial comment header is over.
-		if !strings.HasPrefix(line, "#") {
+		if line != "" && !strings.HasPrefix(line, "#") {
 			break
 		}
 	}
 
-	return ""
+	return "No description available"
 }
