@@ -130,7 +130,7 @@ func (m Model) View() string {
 	}
 
 	if m.fullscreenDetails {
-		mainTitle := lipgloss.NewStyle().
+		header := lipgloss.NewStyle().
 			Bold(true).
 			Width(contentWidth).
 			Align(lipgloss.Center).
@@ -140,12 +140,10 @@ func (m Model) View() string {
 		if catIcon == "" {
 			catIcon = "NET"
 		}
-		subtitle := lipgloss.NewStyle().
+		detailLabel := lipgloss.NewStyle().
 			Width(contentWidth).
 			Align(lipgloss.Center).
-			Render(fmt.Sprintf("%s %s", catIcon, m.viewingScript.Name))
-
-		sep := horizontalRule(contentWidth)
+			Render(fmt.Sprintf("Script Details - %s %s", catIcon, m.viewingScript.Name))
 
 		footer := "up/down scroll | PgUp/PgDn page | Home/End jump | enter install | ? help | esc back | q quit"
 		if m.variantSelection {
@@ -171,11 +169,12 @@ func (m Model) View() string {
 
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
-			mainTitle,
-			subtitle,
-			sep,
+			header,
+			horizontalRule(contentWidth),
+			detailLabel,
+			horizontalRule(contentWidth),
 			m.detailsViewport.View(),
-			sep,
+			horizontalRule(contentWidth),
 			footer,
 		)
 

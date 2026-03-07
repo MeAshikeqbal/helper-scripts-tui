@@ -50,7 +50,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if contentWidth < 40 {
 				contentWidth = 40
 			}
-			viewportHeight := msg.Height - 7
+			viewportHeight := msg.Height - 8
 			if viewportHeight < 8 {
 				viewportHeight = 8
 			}
@@ -233,7 +233,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 						contentWidth = 40
 					}
 
-					viewportHeight := m.state.Height - 7
+					viewportHeight := m.state.Height - 8
 					if viewportHeight < 8 {
 						viewportHeight = 8
 					}
