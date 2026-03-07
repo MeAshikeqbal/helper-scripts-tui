@@ -101,6 +101,32 @@ func wrapText(text string, width int) string {
 	return strings.Join(lines, "\n")
 }
 
+// truncateLine prevents terminal auto-wrap by clamping a line to panel width.
+func truncateLine(line string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	if lipgloss.Width(line) <= width {
+		return line
+	}
+	if width <= 3 {
+		return strings.Repeat(".", width)
+	}
+
+	var out strings.Builder
+	currentWidth := 0
+	for _, r := range line {
+		rw := lipgloss.Width(string(r))
+		if currentWidth+rw > width-3 {
+			break
+		}
+		out.WriteRune(r)
+		currentWidth += rw
+	}
+
+	return out.String() + "..."
+}
+
 func RenderDetails(script types.Script, meta *types.Metadata, width, height int) string {
 	title := lipgloss.NewStyle().
 		Bold(true).
@@ -226,16 +252,26 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 		)
 	}
 
-	// Limit content to available height with overflow indicator
-	lines := strings.Split(content, "\n")
-	maxLines := height - 1
-	if maxLines < 5 {
-		maxLines = 5
+	// Limit content to available height with overflow indicator.
+	rawLines := strings.Split(content, "\n")
+	lines := make([]string, 0, len(rawLines))
+	for _, line := range rawLines {
+		lines = append(lines, truncateLine(line, usableWidth))
 	}
 
+	maxLines := height - 1
+	if maxLines < 1 {
+		maxLines = 1
+	}
+
+	overflowLine := truncateLine("... (press 'd' for full view)", usableWidth)
 	if len(lines) > maxLines {
-		lines = lines[:maxLines-1]
-		lines = append(lines, "... (press 'd' for full view)")
+		if maxLines == 1 {
+			lines = []string{overflowLine}
+		} else {
+			lines = lines[:maxLines-1]
+			lines = append(lines, overflowLine)
+		}
 	}
 	content = strings.Join(lines, "\n")
 
