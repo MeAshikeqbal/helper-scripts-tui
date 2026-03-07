@@ -15,40 +15,87 @@ var categoryIcons = map[string]string{
 	"misc": "⚙",
 }
 
-// wrapText wraps text to the specified width
+// splitLongToken breaks a single token into chunks that fit width.
+func splitLongToken(token string, width int) []string {
+	if width <= 0 || token == "" {
+		return []string{token}
+	}
+
+	var chunks []string
+	var current string
+
+	for _, r := range token {
+		next := current + string(r)
+		if lipgloss.Width(next) > width {
+			if current != "" {
+				chunks = append(chunks, current)
+				current = string(r)
+			} else {
+				// Fallback for extremely narrow widths.
+				chunks = append(chunks, string(r))
+			}
+		} else {
+			current = next
+		}
+	}
+
+	if current != "" {
+		chunks = append(chunks, current)
+	}
+
+	if len(chunks) == 0 {
+		return []string{""}
+	}
+
+	return chunks
+}
+
+// wrapText wraps text to the specified width, preserving explicit newlines.
 func wrapText(text string, width int) string {
 	if width <= 0 {
 		return text
 	}
 
-	words := strings.Fields(text)
-	if len(words) == 0 {
-		return text
-	}
+	paragraphs := strings.Split(text, "\n")
+	lines := make([]string, 0, len(paragraphs))
 
-	var lines []string
-	var currentLine string
-
-	for _, word := range words {
-		testLine := currentLine
-		if testLine != "" {
-			testLine += " " + word
-		} else {
-			testLine = word
+	for _, paragraph := range paragraphs {
+		if strings.TrimSpace(paragraph) == "" {
+			lines = append(lines, "")
+			continue
 		}
 
-		if len(testLine) <= width {
-			currentLine = testLine
-		} else {
-			if currentLine != "" {
-				lines = append(lines, currentLine)
+		words := strings.Fields(paragraph)
+		if len(words) == 0 {
+			lines = append(lines, "")
+			continue
+		}
+
+		currentLine := ""
+		for _, word := range words {
+			wordParts := splitLongToken(word, width)
+
+			for i, part := range wordParts {
+				if currentLine == "" {
+					currentLine = part
+				} else if lipgloss.Width(currentLine)+1+lipgloss.Width(part) <= width {
+					currentLine += " " + part
+				} else {
+					lines = append(lines, currentLine)
+					currentLine = part
+				}
+
+				// Continue wrapping for split pieces without forcing extra spaces.
+				if i < len(wordParts)-1 {
+					lines = append(lines, currentLine)
+					currentLine = ""
+				}
 			}
-			currentLine = word
 		}
-	}
 
-	if currentLine != "" {
-		lines = append(lines, currentLine)
+		if currentLine != "" {
+			lines = append(lines, currentLine)
+		}
 	}
 
 	return strings.Join(lines, "\n")
@@ -60,8 +107,8 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 		icon = "🌐"
 	}
 
-	// Calculate usable width (accounting for padding)
-	usableWidth := width - 4
+	// Calculate usable width
+	usableWidth := width - 2
 	if usableWidth < 20 {
 		usableWidth = 20
 	}
@@ -83,7 +130,7 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 				if defaultMethod.Resources.OS == "alpine" {
 					osIcon = "🏔️"
 				}
-				content += fmt.Sprintf("\n\nResources (%s):", defaultMethod.Resources.OS)
+				content += fmt.Sprintf("\nResources (%s):", defaultMethod.Resources.OS)
 				if defaultMethod.Resources.CPU > 0 {
 					content += fmt.Sprintf("\n  ⚡ %d vCPU", defaultMethod.Resources.CPU)
 				}
@@ -104,7 +151,7 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 
 		// Show variants if available
 		if len(script.Variants) > 0 {
-			content += "\n\nVariants:"
+			content += "\nVariants:"
 			content += "\n  • Default"
 			for _, variant := range script.Variants {
 				content += fmt.Sprintf("\n  • %s", variant.Name)
@@ -113,7 +160,7 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 
 		// Wrap and add description
 		wrappedDesc := wrapText(meta.Description, usableWidth)
-		content += fmt.Sprintf("\n\nDescription:\n%s", wrappedDesc)
+		content += fmt.Sprintf("\nDescription:\n%s", wrappedDesc)
 
 		// Add badges
 		badges := ""
@@ -124,13 +171,13 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 			badges += " 🔐privileged"
 		}
 		if badges != "" {
-			content += fmt.Sprintf("\n\nTags:%s", badges)
+			content += fmt.Sprintf("\nTags:%s", badges)
 		}
 
 		// Add config path if available
 		if meta.ConfigPath != "" {
 			wrappedPath := wrapText(meta.ConfigPath, usableWidth)
-			content += fmt.Sprintf("\n\nConfig:\n%s", wrappedPath)
+			content += fmt.Sprintf("\nConfig:\n%s", wrappedPath)
 		}
 
 		// Add port if available
@@ -146,7 +193,7 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 
 		// Add notes if available
 		if len(meta.Notes) > 0 {
-			content += "\n\nNotes:"
+			content += "\nNotes:"
 			for _, note := range meta.Notes {
 				var noteIcon string
 				switch note.Type {
@@ -165,7 +212,7 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 		}
 	} else {
 		content = fmt.Sprintf(
-			"Name: %s\nCategory: %s %s\nPath: %s\n\nMetadata loading in background...",
+			"Name: %s\nCategory: %s %s\nPath: %s\nMetadata loading in background...",
 			script.Name,
 			icon,
 			script.Category,
@@ -175,7 +222,7 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 
 	// Limit content to available height with overflow indicator
 	lines := strings.Split(content, "\n")
-	maxLines := height - 2 // Account for padding
+	maxLines := height
 	if maxLines < 5 {
 		maxLines = 5
 	}
@@ -188,8 +235,7 @@ func RenderDetails(script types.Script, meta *types.Metadata, width, height int)
 
 	style := lipgloss.NewStyle().
 		Width(width).
-		Height(height).
-		Padding(1)
+		Height(height)
 
 	return style.Render(content)
 }
@@ -201,8 +247,8 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 		icon = "🌐"
 	}
 
-	// Calculate usable width (accounting for padding)
-	usableWidth := width - 4
+	// Calculate usable width
+	usableWidth := width - 2
 	if usableWidth < 20 {
 		usableWidth = 20
 	}
@@ -224,7 +270,7 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 				if defaultMethod.Resources.OS == "alpine" {
 					osIcon = "🏔️"
 				}
-				content += fmt.Sprintf("\n\nResources (%s):", defaultMethod.Resources.OS)
+				content += fmt.Sprintf("\nResources (%s):", defaultMethod.Resources.OS)
 				if defaultMethod.Resources.CPU > 0 {
 					content += fmt.Sprintf("\n  ⚡ %d vCPU", defaultMethod.Resources.CPU)
 				}
@@ -245,7 +291,7 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 
 		// Show variants if available
 		if len(script.Variants) > 0 {
-			content += "\n\nVariants:"
+			content += "\nVariants:"
 			content += "\n  • Default"
 			for _, variant := range script.Variants {
 				content += fmt.Sprintf("\n  • %s", variant.Name)
@@ -254,7 +300,7 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 
 		// Wrap and add description
 		wrappedDesc := wrapText(meta.Description, usableWidth)
-		content += fmt.Sprintf("\n\nDescription:\n%s", wrappedDesc)
+		content += fmt.Sprintf("\nDescription:\n%s", wrappedDesc)
 
 		// Add badges
 		badges := ""
@@ -265,13 +311,13 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 			badges += " 🔐privileged"
 		}
 		if badges != "" {
-			content += fmt.Sprintf("\n\nTags:%s", badges)
+			content += fmt.Sprintf("\nTags:%s", badges)
 		}
 
 		// Add config path if available
 		if meta.ConfigPath != "" {
 			wrappedPath := wrapText(meta.ConfigPath, usableWidth)
-			content += fmt.Sprintf("\n\nConfig:\n%s", wrappedPath)
+			content += fmt.Sprintf("\nConfig:\n%s", wrappedPath)
 		}
 
 		// Add port if available
@@ -287,7 +333,7 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 
 		// Add notes if available
 		if len(meta.Notes) > 0 {
-			content += "\n\nNotes:"
+			content += "\nNotes:"
 			for _, note := range meta.Notes {
 				var noteIcon string
 				switch note.Type {
@@ -306,7 +352,7 @@ func RenderFullDetails(script types.Script, meta *types.Metadata, width int) str
 		}
 	} else {
 		content = fmt.Sprintf(
-			"Name: %s\nCategory: %s %s\nPath: %s\n\nMetadata loading in background...",
+			"Name: %s\nCategory: %s %s\nPath: %s\nMetadata loading in background...",
 			script.Name,
 			icon,
 			script.Category,

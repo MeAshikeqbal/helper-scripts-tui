@@ -22,8 +22,7 @@ func RenderSidebar(categories []string, selected int, height int) string {
 
 	style := lipgloss.NewStyle().
 		Width(20).
-		Height(height).
-		Padding(1)
+		Height(height)
 
 	return style.Render(out.String())
 }

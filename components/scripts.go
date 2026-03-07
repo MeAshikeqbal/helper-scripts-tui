@@ -12,7 +12,7 @@ import (
 func RenderScripts(scripts []types.Script, cursor int, width, height int) string {
 	var out strings.Builder
 
-	visible := height - 2
+	visible := height
 	if visible < 1 {
 		visible = 1
 	}
@@ -32,13 +32,15 @@ func RenderScripts(scripts []types.Script, cursor int, width, height int) string
 		if i == cursor {
 			cur = ">"
 		}
-		out.WriteString(fmt.Sprintf("%s %s\n", cur, scripts[i].Name))
+		out.WriteString(fmt.Sprintf("%s %s", cur, scripts[i].Name))
+		if i < end-1 {
+			out.WriteString("\n")
+		}
 	}
 
 	style := lipgloss.NewStyle().
 		Width(width).
-		Height(height).
-		Padding(1)
+		Height(height)
 
 	return style.Render(out.String())
 }

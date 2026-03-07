@@ -41,8 +41,7 @@ type scriptsLoadedMsg []types.Script
 type metadataLoadedMsg map[string]types.Metadata
 
 var outer = lipgloss.NewStyle().
-	Border(lipgloss.RoundedBorder()).
-	Padding(1)
+	Border(lipgloss.RoundedBorder())
 
 var categoryLabels = map[string]string{
 	"ct":   "Containers",
@@ -275,6 +274,19 @@ func horizontalRule(width int) string {
 	return strings.Repeat("─", width)
 }
 
+func horizontalRuleWithJunctions(width int, junctions map[int]rune) string {
+	if width < 1 {
+		return ""
+	}
+	line := []rune(strings.Repeat("─", width))
+	for pos, ch := range junctions {
+		if pos >= 0 && pos < len(line) {
+			line[pos] = ch
+		}
+	}
+	return string(line)
+}
+
 func verticalRule(height int) string {
 	if height < 1 {
 		return ""
@@ -326,11 +338,11 @@ func (m uiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if containerWidth < 60 {
 				containerWidth = 60
 			}
-			contentWidth := containerWidth - 4
+			contentWidth := containerWidth
 			if contentWidth < 40 {
 				contentWidth = 40
 			}
-			viewportHeight := msg.Height - 9
+			viewportHeight := msg.Height - 7
 			if viewportHeight < 8 {
 				viewportHeight = 8
 			}
@@ -453,13 +465,13 @@ func (m uiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					if containerWidth < 60 {
 						containerWidth = 60
 					}
-					contentWidth := containerWidth - 4
+					contentWidth := containerWidth
 					if contentWidth < 40 {
 						contentWidth = 40
 					}
 
 					// Calculate viewport height with same logic as bodyHeight
-					viewportHeight := m.state.Height - 9
+					viewportHeight := m.state.Height - 7
 					if viewportHeight < 8 {
 						viewportHeight = 8
 					}
@@ -544,7 +556,7 @@ func (m uiModel) View() string {
 		containerWidth = 60
 	}
 
-	contentWidth := containerWidth - 4
+	contentWidth := containerWidth
 	if contentWidth < 40 {
 		contentWidth = 40
 	}
@@ -570,6 +582,7 @@ func (m uiModel) View() string {
 		sep := horizontalRule(contentWidth)
 
 		footer := "↑↓ scroll • PgUp/PgDn page • Home/End jump • enter install • esc back • q quit"
+		footer = lipgloss.NewStyle().Width(contentWidth).Align(lipgloss.Center).Render(footer)
 
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
@@ -606,7 +619,7 @@ func (m uiModel) View() string {
 
 	searchLabel := "Search (/): " + m.search.View()
 
-	bodyHeight := m.state.Height - 9
+	bodyHeight := m.state.Height - 8
 	if bodyHeight < 8 {
 		bodyHeight = 8
 	}
@@ -666,7 +679,15 @@ func (m uiModel) View() string {
 		detailsPanel,
 	)
 
-	sep := horizontalRule(contentWidth)
+	sepHeader := horizontalRule(contentWidth)
+	bodyTopSep := horizontalRuleWithJunctions(contentWidth, map[int]rune{
+		sidebarWidth:                    '┬',
+		sidebarWidth + scriptsWidth + 1: '┬',
+	})
+	bodyBottomSep := horizontalRuleWithJunctions(contentWidth, map[int]rune{
+		sidebarWidth:                    '┴',
+		sidebarWidth + scriptsWidth + 1: '┴',
+	})
 
 	footer := "↑↓ move scripts • ←→ category • / search • d details • enter install • q quit"
 	if m.loadErr != "" {
@@ -731,14 +752,16 @@ func (m uiModel) View() string {
 		footer = fmt.Sprintf("Install %s? Press y to confirm, n to cancel", m.installScriptName)
 	}
 
+	footer = lipgloss.NewStyle().Width(contentWidth).Align(lipgloss.Center).Render(footer)
+
 	ui := lipgloss.JoinVertical(
 		lipgloss.Left,
 		header,
-		sep,
+		sepHeader,
 		searchLabel,
-		sep,
+		bodyTopSep,
 		body,
-		sep,
+		bodyBottomSep,
 		footer,
 	)
 
