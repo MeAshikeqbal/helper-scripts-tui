@@ -29,11 +29,31 @@ type scriptsLoadedMsg []Script
 
 func loadScripts() tea.Cmd {
 	return func() tea.Msg {
-		scripts, err := FetchScripts()
+		// Try cache first for fast startup.
+		scripts, err := loadCache()
+		if err == nil && len(scripts) > 0 {
+			return scriptsLoadedMsg(scripts)
+		}
+
+		// Fallback to GitHub when cache is missing/unusable.
+		scripts, err = FetchScripts()
 		if err != nil {
 			return err
 		}
+		saveCache(scripts)
 
+		return scriptsLoadedMsg(scripts)
+	}
+}
+
+func refreshScripts() tea.Cmd {
+	return func() tea.Msg {
+		scripts, err := FetchScripts()
+		if err != nil {
+			return nil
+		}
+
+		saveCache(scripts)
 		return scriptsLoadedMsg(scripts)
 	}
 }
@@ -45,6 +65,10 @@ var categoryIcons = map[string]string{
 }
 
 var border = lipgloss.NewStyle().
+	Border(lipgloss.RoundedBorder()).
+	Padding(1)
+
+var outer = lipgloss.NewStyle().
 	Border(lipgloss.RoundedBorder()).
 	Padding(1)
 
@@ -64,6 +88,7 @@ func (m model) Init() tea.Cmd {
 	return tea.Batch(
 		textinput.Blink,
 		loadScripts(),
+		refreshScripts(),
 	)
 }
 
@@ -176,19 +201,40 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) View() string {
+	outerWidth := m.width - 2
+	if outerWidth < 20 {
+		outerWidth = 20
+	}
 
-	header := lipgloss.NewStyle().Bold(true).Render("Proxmox Script Hub")
+	contentWidth := outerWidth - 4
+	if contentWidth < 16 {
+		contentWidth = 16
+	}
+
+	header := lipgloss.NewStyle().
+		Bold(true).
+		Width(contentWidth).
+		Align(lipgloss.Center).
+		Render("Proxmox Script Hub")
 	if len(m.scripts) == 0 {
+		loading := "Loading scripts from GitHub..."
 		if m.loadErr != "" {
-			return fmt.Sprintf("%s\n\nFailed to load scripts: %s", header, m.loadErr)
+			loading = fmt.Sprintf("Failed to load scripts: %s", m.loadErr)
 		}
-		return fmt.Sprintf("%s\n\nLoading scripts from GitHub...", header)
+
+		ui := lipgloss.JoinVertical(
+			lipgloss.Left,
+			header,
+			loading,
+		)
+
+		return outer.Width(outerWidth).Render(ui)
 	}
 
 	search := "Search: " + m.search.View()
 
-	leftWidth := m.width / 2
-	rightWidth := m.width - leftWidth - 3
+	leftWidth := contentWidth * 55 / 100
+	rightWidth := contentWidth * 45 / 100
 
 	/* SCRIPT LIST */
 
@@ -262,7 +308,7 @@ func (m model) View() string {
 		footer,
 	)
 
-	return ui
+	return outer.Width(outerWidth).Render(ui)
 }
 
 func main() {

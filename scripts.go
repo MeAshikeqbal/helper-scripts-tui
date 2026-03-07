@@ -90,11 +90,25 @@ func fetchDescription(url string) string {
 
 	scanner := bufio.NewScanner(resp.Body)
 
-	for i := 0; i < 5 && scanner.Scan(); i++ {
+	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 
+		// Skip shebang line.
+		if strings.HasPrefix(line, "#!") {
+			continue
+		}
+
 		if strings.HasPrefix(line, "#") {
-			return strings.TrimSpace(strings.TrimPrefix(line, "#"))
+			desc := strings.TrimSpace(strings.TrimPrefix(line, "#"))
+			if desc != "" {
+				return desc
+			}
+			continue
+		}
+
+		// Stop scanning once the initial comment header is over.
+		if !strings.HasPrefix(line, "#") {
+			break
 		}
 	}
 
